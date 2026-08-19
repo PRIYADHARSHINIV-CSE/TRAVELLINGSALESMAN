@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>TSP Branch & Bound Visualizer</title>
+
+<style>
+
+/* =========================
+   GLOBAL
+========================= */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg: #060a11;
+    --card: #0d131d;
+    --card-light: #111a26;
+    --border: rgba(255,255,255,0.09);
+    --text: #f4f7fb;
+    --muted: #8592a5;
+    --cyan: #48ddff;
+    --green: #62f2b1;
+    --purple: #9c7cff;
+    --red: #ff647c;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            circle at 80% 10%,
+            rgba(72,221,255,0.09),
+            transparent 25%
+        ),
+        radial-gradient(
+            circle at 10% 60%,
+            rgba(156,124,255,0.07),
+            transparent 30%
+        ),
+        var(--bg);
+
+    color: var(--text);
+    font-family: "Space Grotesk", sans-serif;
+}
+
+
+/* =========================
+   NAVBAR
+========================= */
+
+.navbar {
+    height: 72px;
+    padding: 0 7%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    border-bottom: 1px solid var(--border);
+
+    background: rgba(6,10,17,0.85);
+    backdrop-filter: blur(15px);
+
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -1px;
+}
+
+.logo-icon {
+    color: var(--cyan);
+}
+
+.logo-accent {
+    color: var(--cyan);
+}
+
+.navbar nav {
+    display: flex;
+    gap: 32px;
+}
+
+.navbar nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.navbar nav a:hover {
+    color: var(--cyan);
+}
+
+
+/* =========================
+   HERO
+========================= */
+
+.hero {
+    min-height: 680px;
+
+    padding: 90px 8%;
+
+    display: grid;
+    grid-template-columns: 1fr 0.9fr;
+
+    align-items: center;
+
+    gap: 50px;
+
+    overflow: hidden;
+}
+
+.badge {
+    display: inline-block;
+
+    padding: 9px 15px;
+
+    border: 1px solid rgba(72,221,255,0.25);
+
+    background: rgba(72,221,255,0.06);
+
+    border-radius: 50px;
+
+    color: var(--cyan);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 10px;
+
+    letter-spacing: 1.5px;
+
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    max-width: 750px;
+
+    font-size: clamp(50px, 6vw, 82px);
+
+    line-height: 0.98;
+
+    letter-spacing: -5px;
+}
+
+.hero h1 span {
+    color: var(--cyan);
+}
+
+.hero-description {
+    max-width: 600px;
+
+    margin-top: 28px;
+
+    color: var(--muted);
+
+    font-size: 16px;
+
+    line-height: 1.8;
+}
+
+.hero-description strong {
+    color: var(--text);
+}
+
+.hero-buttons {
+    display: flex;
+
+    gap: 14px;
+
+    margin-top: 35px;
+}
+
+.primary-btn,
+.secondary-btn {
+    padding: 14px 23px;
+
+    border-radius: 8px;
+
+    font-family: inherit;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+}
+
+.primary-btn {
+    background: var(--cyan);
+
+    color: #031017;
+
+    border: none;
+}
+
+.primary-btn:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 10px 35px rgba(72,221,255,0.25);
+}
+
+.secondary-btn {
+    background: transparent;
+
+    color: var(--text);
+
+    border: 1px solid var(--border);
+}
+
+.secondary-btn:hover {
+    border-color: var(--cyan);
+
+    color: var(--cyan);
+}
+
+
+/* =========================
+   HERO GRAPHIC
+========================= */
+
+.hero-visual {
+    height: 430px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    position: relative;
+}
+
+.glow {
+    position: absolute;
+
+    width: 250px;
+    height: 250px;
+
+    background: rgba(72,221,255,0.08);
+
+    border-radius: 50%;
+
+    filter: blur(60px);
+}
+
+.graph {
+    width: 380px;
+    height: 380px;
+
+    position: relative;
+}
+
+.graph svg {
+    position: absolute;
+
+    width: 100%;
+    height: 100%;
+}
+
+.graph-line {
+    fill: none;
+
+    stroke: rgba(72,221,255,0.35);
+
+    stroke-width: 2;
+
+    stroke-dasharray: 7 7;
+}
+
+.node {
+    width: 58px;
+    height: 58px;
+
+    position: absolute;
+
+    display: grid;
+
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: var(--card-light);
+
+    border: 2px solid var(--cyan);
+
+    color: var(--cyan);
+
+    font-weight: 700;
+
+    box-shadow:
+        0 0 25px rgba(72,221,255,0.18);
+
+    z-index: 2;
+
+    animation: pulse 2.5s infinite;
+}
+
+.node-a {
+    top: 10px;
+    left: 161px;
+}
+
+.node-b {
+    top: 110px;
+    right: 5px;
+}
+
+.node-c {
+    bottom: 20px;
+    right: 60px;
+}
+
+.node-d {
+    bottom: 20px;
+    left: 60px;
+}
+
+.node-e {
+    top: 110px;
+    left: 5px;
+}
+
+@keyframes pulse {
+
+    0%,100% {
+        box-shadow:
+            0 0 15px rgba(72,221,255,0.1);
+    }
+
+    50% {
+        box-shadow:
+            0 0 30px rgba(72,221,255,0.35);
+    }
+}
+
+
+/* =========================
+   SECTIONS
+========================= */
+
+.section {
+    max-width: 1400px;
+
+    margin: auto;
+
+    padding: 90px 8%;
+}
+
+.section-heading {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: end;
+
+    margin-bottom: 35px;
+}
+
+.section-label {
+    color: var(--cyan);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 10px;
+
+    letter-spacing: 2px;
+}
+
+.section-heading h2 {
+    font-size: 40px;
+
+    margin-top: 8px;
+
+    letter-spacing: -2px;
+}
+
+
+/* =========================
+   CITY CONTROL
+========================= */
+
+.city-control label {
+    display: block;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    margin-bottom: 7px;
+}
+
+.number-control {
+    display: flex;
+
+    align-items: center;
+
+    border: 1px solid var(--border);
+
+    border-radius: 8px;
+
+    overflow: hidden;
+}
+
+.number-control button {
+    width: 38px;
+    height: 38px;
+
+    border: none;
+
+    background: var(--card-light);
+
+    color: var(--text);
+
+    font-size: 20px;
+
+    cursor: pointer;
+}
+
+.number-control button:hover {
+    color: var(--cyan);
+}
+
+.number-control span {
+    width: 45px;
+
+    text-align: center;
+
+    font-family: "DM Mono", monospace;
+}
+
+
+/* =========================
+   MATRIX CARD
+========================= */
+
+.matrix-card {
+    background: rgba(13,19,29,0.85);
+
+    border: 1px solid var(--border);
+
+    border-radius: 14px;
+
+    padding: 30px;
+
+    box-shadow:
+        0 20px 60px rgba(0,0,0,0.15);
+}
+
+.matrix-top {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    margin-bottom: 28px;
+}
+
+.matrix-top h3 {
+    font-size: 19px;
+}
+
+.matrix-top p {
+    color: var(--muted);
+
+    font-size: 13px;
+
+    margin-top: 6px;
+}
+
+.example-btn {
+    padding: 10px 15px;
+
+    background: transparent;
+
+    border: 1px solid var(--border);
+
+    border-radius: 7px;
+
+    color: var(--cyan);
+
+    cursor: pointer;
+}
+
+.example-btn:hover {
+    border-color: var(--cyan);
+}
+
+
+/* =========================
+   MATRIX
+========================= */
+
+.matrix-container {
+    overflow-x: auto;
+}
+
+.matrix {
+    border-collapse: separate;
+
+    border-spacing: 5px;
+
+    margin: auto;
+}
+
+.matrix th {
+    padding: 9px;
+
+    color: var(--cyan);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 12px;
+}
+
+.matrix input {
+    width: 65px;
+
+    height: 48px;
+
+    border-radius: 7px;
+
+    border: 1px solid var(--border);
+
+    background: #080d15;
+
+    color: white;
+
+    text-align: center;
+
+    font-family: "DM Mono", monospace;
+
+    outline: none;
+
+    transition: 0.2s;
+}
+
+.matrix input:focus {
+    border-color: var(--cyan);
+
+    box-shadow:
+        0 0 15px rgba(72,221,255,0.12);
+}
+
+.matrix input.diagonal {
+    color: #485362;
+
+    background: #05090f;
+}
+
+
+/* =========================
+   ACTION BUTTONS
+========================= */
+
+.matrix-actions {
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 12px;
+
+    margin-top: 30px;
+}
+
+.reset-btn,
+.solve-btn {
+    padding: 13px 20px;
+
+    border-radius: 7px;
+
+    font-family: inherit;
+
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.reset-btn {
+    background: transparent;
+
+    border: 1px solid var(--border);
+
+    color: var(--muted);
+}
+
+.solve-btn {
+    border: none;
+
+    background: var(--cyan);
+
+    color: #031017;
+
+    display: flex;
+
+    gap: 15px;
+
+    align-items: center;
+}
+
+.solve-btn:hover {
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 8px 25px rgba(72,221,255,0.2);
+}
+
+
+/* =========================
+   STATS
+========================= */
+
+.stats {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 18px;
+
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    padding: 23px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+}
+
+.stat-icon {
+    width: 45px;
+    height: 45px;
+
+    display: grid;
+
+    place-items: center;
+
+    border-radius: 8px;
+
+    color: var(--cyan);
+
+    background: rgba(72,221,255,0.07);
+
+    font-size: 22px;
+}
+
+.stat-card span {
+    display: block;
+
+    color: var(--muted);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 9px;
+
+    letter-spacing: 1px;
+}
+
+.stat-card strong {
+    display: block;
+
+    font-size: 25px;
+
+    margin-top: 4px;
+}
+
+
+/* =========================
+   SOLUTION GRID
+========================= */
+
+.solution-grid {
+    display: grid;
+
+    grid-template-columns: 1.3fr 1fr;
+
+    gap: 20px;
+}
+
+.route-card,
+.verification-card {
+    padding: 28px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+}
+
+.card-title {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: start;
+}
+
+.card-title h3 {
+    margin-top: 5px;
+}
+
+.optimal-tag {
+    padding: 7px 10px;
+
+    border-radius: 5px;
+
+    background: rgba(98,242,177,0.08);
+
+    color: var(--green);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 9px;
+}
+
+.route-display {
+    min-height: 220px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+}
+
+.route {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    flex-wrap: wrap;
+
+    gap: 9px;
+}
+
+.route-city {
+    width: 50px;
+    height: 50px;
+
+    display: grid;
+
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: rgba(72,221,255,0.06);
+
+    border: 1px solid var(--cyan);
+
+    color: var(--cyan);
+
+    font-weight: 700;
+
+    box-shadow:
+        0 0 15px rgba(72,221,255,0.08);
+}
+
+.arrow {
+    color: var(--muted);
+
+    font-size: 18px;
+}
+
+
+/* =========================
+   VERIFICATION
+========================= */
+
+.verification-list {
+    margin-top: 24px;
+}
+
+.path-row {
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 14px 0;
+
+    border-bottom: 1px solid var(--border);
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 12px;
+}
+
+.path-row .path {
+    color: var(--text);
+}
+
+.path-row .cost {
+    color: var(--green);
+}
+
+
+/* =========================
+   EMPTY STATE
+========================= */
+
+.empty-state {
+    text-align: center;
+
+    color: var(--muted);
+
+    font-size: 13px;
+}
+
+.empty-state-icon {
+    font-size: 42px;
+
+    color: var(--cyan);
+
+    margin-bottom: 12px;
+}
+
+
+/* =========================
+   ALGORITHM
+========================= */
+
+.algorithm-section {
+    padding: 100px 8%;
+
+    border-top: 1px solid var(--border);
+
+    border-bottom: 1px solid var(--border);
+}
+
+.center {
+    display: block;
+
+    text-align: center;
+}
+
+.center p {
+    color: var(--muted);
+
+    margin-top: 10px;
+}
+
+.algorithm-grid {
+    max-width: 1200px;
+
+    margin: 50px auto 0;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4,1fr);
+
+    gap: 15px;
+}
+
+.algorithm-card {
+    padding: 28px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    position: relative;
+
+    transition: 0.3s;
+}
+
+.algorithm-card:hover {
+    transform: translateY(-5px);
+
+    border-color:
+        rgba(72,221,255,0.3);
+}
+
+.algorithm-number {
+    position: absolute;
+
+    right: 20px;
+    top: 20px;
+
+    color: #394454;
+
+    font-family: "DM Mono", monospace;
+}
+
+.algo-icon {
+    color: var(--cyan);
+
+    font-size: 30px;
+
+    margin-bottom: 25px;
+}
+
+.algorithm-card h3 {
+    margin-bottom: 10px;
+}
+
+.algorithm-card p {
+    color: var(--muted);
+
+    font-size: 13px;
+
+    line-height: 1.7;
+}
+
+
+/* =========================
+   ABOUT
+========================= */
+
+.about-section {
+    max-width: 1200px;
+
+    margin: auto;
+
+    padding: 100px 8%;
+
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 80px;
+}
+
+.about-section h2 {
+    font-size: 46px;
+
+    line-height: 1;
+
+    margin-top: 12px;
+}
+
+.about-text {
+    color: var(--muted);
+
+    line-height: 1.9;
+}
+
+.about-text p + p {
+    margin-top: 20px;
+}
+
+
+/* =========================
+   FOOTER
+========================= */
+
+footer {
+    padding: 25px 8%;
+
+    border-top: 1px solid var(--border);
+
+    display: flex;
+
+    justify-content: space-between;
+
+    color: #536071;
+
+    font-family: "DM Mono", monospace;
+
+    font-size: 9px;
+
+    letter-spacing: 1px;
+}
+
+
+/* =========================
+   LOADING
+========================= */
+
+.loading {
+    animation: loading 0.7s infinite alternate;
+}
+
+@keyframes loading {
+
+    from {
+        opacity: 0.4;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media(max-width:900px) {
+
+    .hero {
+        grid-template-columns: 1fr;
+
+        padding-top: 60px;
+    }
+
+    .hero-visual {
+        height: 350px;
+    }
+
+    .solution-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .algorithm-grid {
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .about-section {
+        grid-template-columns: 1fr;
+
+        gap: 30px;
+    }
+}
+
+@media(max-width:600px) {
+
+    .navbar nav {
+        display: none;
+    }
+
+    .hero h1 {
+        font-size: 48px;
+
+        letter-spacing: -3px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .algorithm-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .section-heading {
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 20px;
+    }
+
+    .matrix-card {
+        padding: 15px;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+    }
+
+    footer {
+        flex-direction: column;
+
+        gap: 10px;
+    }
+}
+
+</style>
+</head>
+
+
+<body>
+
+
+<!-- =========================
+     NAVBAR
+========================= -->
+
+<header class="navbar">
+
+    <div class="logo">
+        <span class="logo-icon">◈</span>
+        TSP<span class="logo-accent">.B&B</span>
+    </div>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#matrix">Matrix</a>
+        <a href="#solution">Solution</a>
+        <a href="#algorithm">Algorithm</a>
+    </nav>
+
+</header>
+
+
+
+<main>
+
+
+<!-- =========================
+     HERO
+========================= -->
+
+<section class="hero" id="home">
+
+    <div>
+
+        <div class="badge">
+            ● CS5303 · DAA LAB
+        </div>
+
+        <h1>
+            Travelling
+            Salesman
+            <span>Problem</span>
+        </h1>
+
+        <p class="hero-description">
+
+            Find the optimal tour through every city using
+            <strong>Branch & Bound</strong>.
+            Enter your cost matrix and let the algorithm
+            intelligently explore and prune the search space.
+
+        </p>
+
+        <div class="hero-buttons">
+
+            <button
+                class="primary-btn"
+                onclick="scrollToMatrix()">
+
+                Start Solving →
+
+            </button>
+
+            <button
+                class="secondary-btn"
+                onclick="loadExample()">
+
+                Load Example
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <div class="hero-visual">
+
+        <div class="glow"></div>
+
+        <div class="graph">
+
+            <svg viewBox="0 0 380 380">
+
+                <polygon
+                    class="graph-line"
+                    points="190,38 350,135 290,340 90,340 30,135">
+                </polygon>
+
+            </svg>
+
+            <div class="node node-a">A</div>
+            <div class="node node-b">B</div>
+            <div class="node node-c">C</div>
+            <div class="node node-d">D</div>
+            <div class="node node-e">E</div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================
+     MATRIX SECTION
+========================= -->
+
+<section class="section" id="matrix">
+
+    <div class="section-heading">
+
+        <div>
+
+            <span class="section-label">
+                01 · INPUT
+            </span>
+
+            <h2>
+                Build Your Cost Matrix
+            </h2>
+
+        </div>
+
+
+        <div class="city-control">
+
+            <label>
+                Number of Cities
+            </label>
+
+            <div class="number-control">
+
+                <button onclick="changeCities(-1)">
+                    −
+                </button>
+
+                <span id="cityCount">
+                    5
+                </span>
+
+                <button onclick="changeCities(1)">
+                    +
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="matrix-card">
+
+        <div class="matrix-top">
+
+            <div>
+
+                <h3>
+                    Distance / Cost Matrix
+                </h3>
+
+                <p>
+                    Enter travel costs between cities.
+                    Diagonal values represent the same city.
+                </p>
+
+            </div>
+
+
+            <button
+                class="example-btn"
+                onclick="loadExample()">
+
+                ↻ Example
+
+            </button>
+
+        </div>
+
+
+        <div
+            id="matrixContainer"
+            class="matrix-container">
+        </div>
+
+
+        <div class="matrix-actions">
+
+            <button
+                class="reset-btn"
+                onclick="resetMatrix()">
+
+                Reset
+
+            </button>
+
+
+            <button
+                class="solve-btn"
+                onclick="solveTSP()">
+
+                <span>
+                    Run Branch & Bound
+                </span>
+
+                <span>
+                    →
+                </span>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================
+     SOLUTION SECTION
+========================= -->
+
+<section
+    class="section"
+    id="solution">
+
+    <div class="section-heading">
+
+        <div>
+
+            <span class="section-label">
+                02 · SOLUTION
+            </span>
+
+            <h2>
+                Optimal Tour
+            </h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                ◎
+            </div>
+
+            <div>
+
+                <span>
+                    MINIMUM COST
+                </span>
+
+                <strong id="minimumCost">
+                    —
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                ⌁
+            </div>
+
+            <div>
+
+                <span>
+                    CITIES VISITED
+                </span>
+
+                <strong id="citiesVisited">
+                    —
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                ◇
+            </div>
+
+            <div>
+
+                <span>
+                    ALGORITHM
+                </span>
+
+                <strong>
+                    B&B
+                </strong>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="solution-grid">
+
+
+        <!-- ROUTE -->
+
+        <div class="route-card">
+
+            <div class="card-title">
+
+                <div>
+
+                    <span class="section-label">
+                        OPTIMAL PATH
+                    </span>
+
+                    <h3>
+                        Best Tour
+                    </h3>
+
+                </div>
+
+
+                <span class="optimal-tag">
+                    OPTIMAL
+                </span>
+
+            </div>
+
+
+            <div
+                id="routeDisplay"
+                class="route-display">
+
+                <div class="empty-state">
+
+                    <div class="empty-state-icon">
+                        ◎
+                    </div>
+
+                    <p>
+                        Run the algorithm to discover
+                        the optimal route.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- VERIFICATION -->
+
+        <div class="verification-card">
+
+            <div class="card-title">
+
+                <div>
+
+                    <span class="section-label">
+                        VERIFICATION
+                    </span>
+
+                    <h3>
+                        Path Breakdown
+                    </h3>
+
+                </div>
+
+            </div>
+
+
+            <div
+                id="verification"
+                class="verification-list">
+
+                <div class="empty-state">
+
+                    <p>
+                        No route calculated yet.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================
+     ALGORITHM SECTION
+========================= -->
+
+<section
+    class="algorithm-section"
+    id="algorithm">
+
+    <div class="section-heading center">
+
+        <span class="section-label">
+            03 · HOW IT WORKS
+        </span>
+
+        <h2>
+            Branch & Bound
+        </h2>
+
+        <p>
+            Intelligent search with lower-bound pruning
+        </p>
+
+    </div>
+
+
+
+    <div class="algorithm-grid">
+
+
+        <div class="algorithm-card">
+
+            <span class="algorithm-number">
+                01
+            </span>
+
+            <div class="algo-icon">
+                ⌗
+            </div>
+
+            <h3>
+                Branch
+            </h3>
+
+            <p>
+                Explore possible paths by selecting
+                the next unvisited city.
+            </p>
+
+        </div>
+
+
+
+        <div class="algorithm-card">
+
+            <span class="algorithm-number">
+                02
+            </span>
+
+            <div class="algo-icon">
+                ⌁
+            </div>
+
+            <h3>
+                Calculate Bound
+            </h3>
+
+            <p>
+                Estimate the minimum possible cost
+                of completing each partial route.
+            </p>
+
+        </div>
+
+
+
+        <div class="algorithm-card">
+
+            <span class="algorithm-number">
+                03
+            </span>
+
+            <div class="algo-icon">
+                ✕
+            </div>
+
+            <h3>
+                Prune
+            </h3>
+
+            <p>
+                Eliminate branches that cannot
+                produce a better solution.
+            </p>
+
+        </div>
+
+
+
+        <div class="algorithm-card">
+
+            <span class="algorithm-number">
+                04
+            </span>
+
+            <div class="algo-icon">
+                ✓
+            </div>
+
+            <h3>
+                Optimize
+            </h3>
+
+            <p>
+                Continue searching until the
+                globally optimal tour is found.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================
+     ABOUT
+========================= -->
+
+<section class="about-section">
+
+    <div>
+
+        <span class="section-label">
+            CS5303 · DAA LAB
+        </span>
+
+        <h2>
+            Travelling<br>
+            Salesman<br>
+            Problem
+        </h2>
+
+    </div>
+
+
+    <div class="about-text">
+
+        <p>
+            The Travelling Salesman Problem asks us
+            to find the minimum-cost tour that visits
+            every city exactly once and returns to
+            the starting city.
+        </p>
+
+        <p>
+            Branch and Bound improves upon brute-force
+            search by calculating lower bounds and
+            pruning branches that cannot lead to a
+            better solution.
+        </p>
+
+        <p>
+            This interactive visualizer demonstrates
+            the complete process using a user-defined
+            cost matrix.
+        </p>
+
+    </div>
+
+</section>
+
+
+</main>
+
+
+
+<!-- =========================
+     FOOTER
+========================= -->
+
+<footer>
+
+    <span>
+        CS5303 · DESIGN & ANALYSIS OF ALGORITHMS
+    </span>
+
+    <span>
+        TSP · BRANCH & BOUND
+    </span>
+
+</footer>
+
+
+
+<script>
+
+/* =====================================================
+   TSP BRANCH & BOUND
+===================================================== */
+
+let n = 5;
+
+let costMatrix = [
+    [0, 10, 8, 9, 7],
+    [10, 0, 10, 5, 6],
+    [8, 10, 0, 8, 9],
+    [9, 5, 8, 0, 6],
+    [7, 6, 9, 6, 0]
+];
+
+let bestCost = Infinity;
+
+let bestPath = [];
+
+let visited = [];
+
+let currentPath = [];
+
+
+
+/* =====================================================
+   GENERATE MATRIX
+===================================================== */
+
+function generateMatrix() {
+
+    const container =
+        document.getElementById(
+            "matrixContainer"
+        );
+
+    let html =
+        `<table class="matrix">
+            <thead>
+                <tr>
+                    <th></th>`;
+
+    for (let i = 0; i < n; i++) {
+
+        html += `
+            <th>
+                ${String.fromCharCode(65 + i)}
+            </th>
+        `;
+    }
+
+    html += `
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+
+    for (let i = 0; i < n; i++) {
+
+        html += `<tr>`;
+
+        html += `
+            <th>
+                ${String.fromCharCode(65 + i)}
+            </th>
+        `;
+
+
+        for (let j = 0; j < n; j++) {
+
+            if (i === j) {
+
+                html += `
+                    <td>
+                        <input
+                            class="diagonal"
+                            value="0"
+                            disabled
+                        >
+                    </td>
+                `;
+
+            } else {
+
+                html += `
+                    <td>
+                        <input
+                            type="number"
+                            min="0"
+                            id="cell-${i}-${j}"
+                            value="${costMatrix[i][j]}"
+                        >
+                    </td>
+                `;
+            }
+
+        }
+
+        html += `</tr>`;
+    }
+
+
+    html += `
+        </tbody>
+    </table>
+    `;
+
+    container.innerHTML = html;
+}
+
+
+
+/* =====================================================
+   CHANGE NUMBER OF CITIES
+===================================================== */
+
+function changeCities(amount) {
+
+    let newN = n + amount;
+
+
+    if (newN < 3 || newN > 8) {
+
+        alert(
+            "Please choose between 3 and 8 cities."
+        );
+
+        return;
+    }
+
+
+    n = newN;
+
+
+    document.getElementById(
+        "cityCount"
+    ).textContent = n;
+
+
+    costMatrix = [];
+
+
+    for (let i = 0; i < n; i++) {
+
+        costMatrix[i] = [];
+
+        for (let j = 0; j < n; j++) {
+
+            if (i === j) {
+
+                costMatrix[i][j] = 0;
+
+            } else {
+
+                costMatrix[i][j] =
+                    Math.floor(
+                        Math.random() * 20
+                    ) + 1;
+            }
+        }
+    }
+
+
+    generateMatrix();
+
+    clearResults();
+}
+
+
+
+/* =====================================================
+   LOAD EXAMPLE
+===================================================== */
+
+function loadExample() {
+
+    n = 5;
+
+
+    document.getElementById(
+        "cityCount"
+    ).textContent = n;
+
+
+    costMatrix = [
+        [0, 10, 8, 9, 7],
+        [10, 0, 10, 5, 6],
+        [8, 10, 0, 8, 9],
+        [9, 5, 8, 0, 6],
+        [7, 6, 9, 6, 0]
+    ];
+
+
+    generateMatrix();
+
+    clearResults();
+}
+
+
+
+/* =====================================================
+   READ USER MATRIX
+===================================================== */
+
+function readMatrix() {
+
+    let matrix = [];
+
+
+    for (let i = 0; i < n; i++) {
+
+        matrix[i] = [];
+
+
+        for (let j = 0; j < n; j++) {
+
+            if (i === j) {
+
+                matrix[i][j] = Infinity;
+
+            } else {
+
+                const input =
+                    document.getElementById(
+                        `cell-${i}-${j}`
+                    );
+
+
+                let value =
+                    Number(input.value);
+
+
+                if (
+                    isNaN(value) ||
+                    value < 0
+                ) {
+
+                    value = Infinity;
+                }
+
+
+                matrix[i][j] = value;
+            }
+        }
+    }
+
+
+    return matrix;
+}
+
+
+
+/* =====================================================
+   FIRST MINIMUM
+===================================================== */
+
+function firstMin(i) {
+
+    let min = Infinity;
+
+
+    for (let j = 0; j < n; j++) {
+
+        if (
+            i !== j &&
+            costMatrix[i][j] < min
+        ) {
+
+            min = costMatrix[i][j];
+        }
+    }
+
+
+    return min;
+}
+
+
+
+/* =====================================================
+   SECOND MINIMUM
+===================================================== */
+
+function secondMin(i) {
+
+    let first = Infinity;
+
+    let second = Infinity;
+
+
+    for (let j = 0; j < n; j++) {
+
+        if (i === j)
+            continue;
+
+
+        const value =
+            costMatrix[i][j];
+
+
+        if (value <= first) {
+
+            second = first;
+
+            first = value;
+
+        } else if (value < second) {
+
+            second = value;
+        }
+    }
+
+
+    return second;
+}
+
+
+
+/* =====================================================
+   BRANCH & BOUND RECURSION
+===================================================== */
+
+function TSPRec(
+    currentCost,
+    bound,
+    level
+) {
+
+    /*
+       All cities visited.
+    */
+
+    if (level === n) {
+
+        const lastCity =
+            currentPath[level - 1];
+
+
+        const returnCost =
+            costMatrix[lastCity][0];
+
+
+        if (returnCost !== Infinity) {
+
+            const totalCost =
+                currentCost + returnCost;
+
+
+            if (totalCost < bestCost) {
+
+                bestCost = totalCost;
+
+
+                bestPath = [
+                    ...currentPath,
+                    0
+                ];
+            }
+        }
+
+
+        return;
+    }
+
+
+
+    /*
+       Try every unvisited city.
+    */
+
+    for (
+        let next = 0;
+        next < n;
+        next++
+    ) {
+
+        if (
+            !visited[next] &&
+            costMatrix[
+                currentPath[level - 1]
+            ][next] !== Infinity
+        ) {
+
+
+            const previousCity =
+                currentPath[level - 1];
+
+
+            const newCost =
+                currentCost +
+                costMatrix[
+                    previousCity
+                ][next];
+
+
+            let newBound =
+                bound;
+
+
+            /*
+               Calculate lower bound.
+            */
+
+            if (level === 1) {
+
+                newBound -=
+                    (
+                        firstMin(
+                            previousCity
+                        ) +
+
+                        firstMin(
+                            next
+                        )
+                    ) / 2;
+
+            } else {
+
+                newBound -=
+                    (
+                        secondMin(
+                            previousCity
+                        ) +
+
+                        firstMin(
+                            next
+                        )
+                    ) / 2;
+            }
+
+
+
+            /*
+               PRUNING CONDITION
+            */
+
+            if (
+                newCost + newBound <
+                bestCost
+            ) {
+
+                currentPath[level] =
+                    next;
+
+                visited[next] =
+                    true;
+
+
+                TSPRec(
+                    newCost,
+                    newBound,
+                    level + 1
+                );
+
+
+                /*
+                   Backtracking
+                */
+
+                visited[next] =
+                    false;
+            }
+        }
+    }
+}
+
+
+
+/* =====================================================
+   SOLVE TSP
+===================================================== */
+
+function solveTSP() {
+
+    costMatrix =
+        readMatrix();
+
+
+    bestCost =
+        Infinity;
+
+
+    bestPath = [];
+
+
+    visited =
+        new Array(n).fill(false);
+
+
+    currentPath =
+        new Array(n).fill(-1);
+
+
+
+    /*
+       Initial lower bound.
+    */
+
+    let bound = 0;
+
+
+    for (
+        let i = 0;
+        i < n;
+        i++
+    ) {
+
+        bound +=
+            firstMin(i) +
+            secondMin(i);
+    }
+
+
+    bound =
+        Math.ceil(
+            bound / 2
+        );
+
+
+
+    /*
+       Start from city A.
+    */
+
+    visited[0] = true;
+
+    currentPath[0] = 0;
+
+
+
+    /*
+       Execute Branch & Bound.
+    */
+
+    TSPRec(
+        0,
+        bound,
+        1
+    );
+
+
+
+    /*
+       Display results.
+    */
+
+    if (
+        bestPath.length === 0
+    ) {
+
+        alert(
+            "No valid tour found. Please check your cost matrix."
+        );
+
+        return;
+    }
+
+
+    displayResults();
+
+
+    document
+        .getElementById("solution")
+        .scrollIntoView({
+            behavior: "smooth"
+        });
+}
+
+
+
+/* =====================================================
+   DISPLAY RESULTS
+===================================================== */
+
+function displayResults() {
+
+
+    /*
+       Minimum cost
+    */
+
+    document.getElementById(
+        "minimumCost"
+    ).textContent =
+        bestCost;
+
+
+
+    /*
+       Cities visited
+    */
+
+    document.getElementById(
+        "citiesVisited"
+    ).textContent =
+        n;
+
+
+
+    /*
+       Route
+    */
+
+    const routeDisplay =
+        document.getElementById(
+            "routeDisplay"
+        );
+
+
+    let routeHTML =
+        `<div class="route">`;
+
+
+    for (
+        let i = 0;
+        i < bestPath.length;
+        i++
+    ) {
+
+        const city =
+            String.fromCharCode(
+                65 + bestPath[i]
+            );
+
+
+        routeHTML += `
+            <div class="route-city">
+                ${city}
+            </div>
+        `;
+
+
+        if (
+            i < bestPath.length - 1
+        ) {
+
+            routeHTML += `
+                <span class="arrow">
+                    →
+                </span>
+            `;
+        }
+    }
+
+
+    routeHTML += `
+        </div>
+    `;
+
+
+    routeDisplay.innerHTML =
+        routeHTML;
+
+
+
+    /*
+       Path verification
+    */
+
+    const verification =
+        document.getElementById(
+            "verification"
+        );
+
+
+    let verificationHTML = "";
+
+
+    for (
+        let i = 0;
+        i < bestPath.length - 1;
+        i++
+    ) {
+
+        const u =
+            bestPath[i];
+
+
+        const v =
+            bestPath[i + 1];
+
+
+        const cityU =
+            String.fromCharCode(
+                65 + u
+            );
+
+
+        const cityV =
+            String.fromCharCode(
+                65 + v
+            );
+
+
+        const edgeCost =
+            costMatrix[u][v];
+
+
+        verificationHTML += `
+
+            <div class="path-row">
+
+                <span class="path">
+                    ${cityU} → ${cityV}
+                </span>
+
+                <span class="cost">
+                    ${edgeCost}
+                </span>
+
+            </div>
+
+        `;
+    }
+
+
+    verification.innerHTML =
+        verificationHTML;
+}
+
+
+
+/* =====================================================
+   RESET
+===================================================== */
+
+function resetMatrix() {
+
+    costMatrix =
+        Array.from(
+            {
+                length: n
+            },
+
+            (_, i) =>
+                Array.from(
+                    {
+                        length: n
+                    },
+
+                    (_, j) =>
+                        i === j
+                            ? 0
+                            : 10
+                )
+        );
+
+
+    generateMatrix();
+
+    clearResults();
+}
+
+
+
+/* =====================================================
+   CLEAR RESULTS
+===================================================== */
+
+function clearResults() {
+
+    document.getElementById(
+        "minimumCost"
+    ).textContent = "—";
+
+
+    document.getElementById(
+        "citiesVisited"
+    ).textContent = "—";
+
+
+    document.getElementById(
+        "routeDisplay"
+    ).innerHTML = `
+
+        <div class="empty-state">
+
+            <div class="empty-state-icon">
+                ◎
+            </div>
+
+            <p>
+                Run the algorithm to discover
+                the optimal route.
+            </p>
+
+        </div>
+
+    `;
+
+
+    document.getElementById(
+        "verification"
+    ).innerHTML = `
+
+        <div class="empty-state">
+
+            <p>
+                No route calculated yet.
+            </p>
+
+        </div>
+
+    `;
+}
+
+
+
+/* =====================================================
+   SCROLL TO MATRIX
+===================================================== */
+
+function scrollToMatrix() {
+
+    document
+        .getElementById("matrix")
+        .scrollIntoView({
+            behavior: "smooth"
+        });
+}
+
+
+
+/* =====================================================
+   INITIALIZE
+===================================================== */
+
+generateMatrix();
+
+</script>
+
+</body>
+</html>
